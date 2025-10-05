@@ -1,0 +1,7 @@
+Flask
+python-dotenv
+requests
+Flask-Cors
+PyMuPDF
+numpy
+ sentence-transformers
