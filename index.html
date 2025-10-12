@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSIGHT AI Medical Assistant</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+  body { font-family: 'Inter', sans-serif; background-color: #F8FBFB; }
+  #response-area::-webkit-scrollbar { width: 8px; }
+  #response-area::-webkit-scrollbar-thumb { background-color: #14B8A6; border-radius: 4px; }
+  #sidebar-resizer { cursor: col-resize; background-color: #A7F3D0; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center">
+
+<div id="main-container" class="w-full max-w-7xl h-screen flex shadow-2xl overflow-hidden bg-white">
+
+  <!-- Sidebar -->
+  <div id="sidebar" style="width: 300px;" class="flex flex-col py-4 px-3 bg-gray-50 border-r border-teal-200">
+    <button id="new-chat-btn" class="w-full mb-3 p-3 flex items-center justify-center space-x-2 bg-teal-500 text-white font-semibold rounded-lg shadow hover:bg-teal-600">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      <span>New Chat</span>
+    </button>
+
+    <button id="delete-history-btn" class="w-full mb-4 p-3 flex items-center justify-center space-x-2 bg-red-500 text-white font-semibold rounded-lg shadow hover:bg-red-600">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+      <span>Delete History</span>
+    </button>
+
+    <h3 class="text-xs font-semibold uppercase text-gray-400 mb-2 px-1">Recent Chats</h3>
+    <div id="history-list" class="flex-grow overflow-y-auto space-y-1"></div>
+  </div>
+
+  <!-- Sidebar Resizer -->
+  <div id="sidebar-resizer" class="w-1"></div>
+
+  <!-- Main Chat Area -->
+  <div class="flex-grow flex flex-col">
+    <header class="h-16 flex items-center justify-between px-8 border-b border-teal-100">
+      <h2 class="text-xl font-semibold text-teal-700">INSIGHT AI</h2>
+      <div class="flex items-center space-x-4">
+        <div class="w-8 h-8 rounded-full bg-teal-500 text-white flex items-center justify-center font-bold text-sm">VSD</div>
+      </div>
+    </header>
+
+    <div id="response-area" class="flex-grow overflow-y-auto p-8 space-y-6 bg-gray-50"></div>
+
+    <div class="h-24 p-4 border-t border-teal-100 bg-white flex items-center justify-center">
+      <div class="w-full max-w-2xl flex items-center space-x-3">
+        <textarea id="symptoms-input" placeholder="Ask about your health symptoms..."
+          class="flex-grow p-3 border border-gray-300 rounded-full focus:ring-teal-500 focus:border-teal-500 resize-none h-12 shadow-sm placeholder-gray-500 text-sm overflow-hidden bg-transparent"></textarea>
+        <button onclick="getMedicalResponse()" id="send-btn"
+          class="p-3 bg-teal-500 text-white rounded-full hover:bg-teal-600 transition shadow-md disabled:opacity-50">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Appointment Modal -->
+<div id="appointment-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-70 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl p-6 relative">
+    <button onclick="closeAppointmentModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+
+    <form id="appointment-form" class="w-full space-y-4 pt-4" onsubmit="bookAppointment(event)">
+      <h2 class="text-2xl font-bold text-red-600 mb-4 border-b pb-2">🚨 Urgent Appointment Required</h2>
+      <input type="text" id="patient-name" placeholder="Patient Name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 bg-transparent">
+      <input type="tel" id="mobile-number" placeholder="Mobile Number" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 bg-transparent">
+      <input type="date" id="booking-date" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 bg-transparent">
+      <textarea id="patient-address" placeholder="Address" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 resize-none bg-transparent"></textarea>
+      <textarea id="symptoms-summary" placeholder="Confirmed Symptoms" readonly class="w-full p-3 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 resize-none h-16"></textarea>
+      <button type="submit" class="w-full p-3 text-white font-bold bg-red-600 rounded-lg hover:bg-red-700 transition shadow-lg">Book Urgent Appointment</button>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-70 flex items-center justify-center z-50">
+  <div class="bg-white p-6 rounded-lg shadow-lg w-80 text-center">
+    <h3 class="text-lg font-semibold mb-3 text-red-600">Delete All Chat History?</h3>
+    <p class="text-sm text-gray-600 mb-4">This action cannot be undone.</p>
+    <div class="flex justify-center space-x-4">
+      <button onclick="confirmDelete()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Delete</button>
+      <button onclick="closeDeleteModal()" class="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'insight_ai_chats_v1';
+const responseArea = document.getElementById('response-area');
+const historyListEl = document.getElementById('history-list');
+const sidebar = document.getElementById('sidebar');
+const resizer = document.getElementById('sidebar-resizer');
+
+let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let currentChat = null;
+
+// Utility
+function saveChats() { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); }
+function generateId() { return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+
+// New Chat
+function newChat(title = 'New Chat') {
+  if (currentChat) { chats.unshift({...currentChat}); saveChats(); }
+  const id = generateId();
+  currentChat = { id, title, created_at: Date.now(), messages: [{ from: 'ai', text: 'How can I assist you today?' }] };
+  renderChat(currentChat);
+  updateHistory();
+}
+
+// Render messages
+function renderChat(chat) {
+  responseArea.innerHTML = '';
+  chat.messages.forEach(msg => appendMessage(msg.from, msg.text, false));
+}
+
+// Append message
+function appendMessage(from, text, save=true) {
+  const div = document.createElement('div');
+  div.className = from==='ai'?'flex justify-start':'flex justify-end';
+  div.innerHTML = `<div class="${from==='ai'?'bg-white border border-gray-200 text-gray-900':'bg-teal-500 text-white'} p-3 rounded-xl max-w-xl shadow">${from==='ai'?'<strong>INSIGHT AI:</strong> ':''}${text}</div>`;
+  responseArea.appendChild(div);
+  responseArea.scrollTop = responseArea.scrollHeight;
+  if(save && currentChat) currentChat.messages.push({from,text});
+}
+
+// Update sidebar
+function updateHistory() {
+  historyListEl.innerHTML = '';
+  chats.forEach(chat=>{
+    const el = document.createElement('div');
+    el.className='p-2 border rounded-md hover:bg-teal-50 cursor-pointer';
+    el.innerHTML=`<div class="truncate">${chat.title}</div><div class="text-xs text-gray-400">${new Date(chat.created_at).toLocaleString()}</div>`;
+    el.addEventListener('click',()=>{currentChat=chat; renderChat(chat);});
+    historyListEl.appendChild(el);
+  });
+  saveChats();
+}
+
+// Check serious symptoms
+const seriousSymptoms = [
+  "chest pain","shortness of breath","face droop","slurred speech","weak arm","left arm numb",
+  "confusion","severe headache","severe abdominal pain","vomiting","difficulty breathing"
+];
+
+// AI response
+async function getMedicalResponse() {
+  const input = document.getElementById('symptoms-input');
+  const text = input.value.trim();
+  if (!text) return appendMessage('ai', '<span class="text-red-500">Please enter symptoms.</span>');
+  
+  appendMessage('user', text);
+
+  // --- SERIOUS SYMPTOM DETECTION ---
+  const seriousSymptoms = [
+    "chest pain","shortness of breath","face droop","slurred speech","weak arm","left arm numb",
+    "confusion","severe headache","severe abdominal pain","vomiting","difficulty breathing"
+  ];
+  if (seriousSymptoms.some(s => text.toLowerCase().includes(s))) {
+    document.getElementById('symptoms-summary').value = text;
+    openAppointmentModal();
+  }
+  // ----------------------------------
+
+  input.value = ''; // Clear after detection
+
+  try {
+    const res = await fetch('/api/get_response', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({symptoms:text})
+    });
+    const data = await res.json();
+    appendMessage('ai', data.response || 'No response from AI.');
+  } catch(e) {
+    appendMessage('ai', '<span class="text-red-600">Server error. Please try again.</span>');
+  }
+}
+
+
+// Appointment modal
+function openAppointmentModal(){document.getElementById('appointment-modal').classList.remove('hidden');}
+function closeAppointmentModal(){document.getElementById('appointment-modal').classList.add('hidden');}
+
+// Book appointment
+function bookAppointment(e){
+  e.preventDefault();
+  const name=document.getElementById('patient-name').value.trim();
+  const mobile=document.getElementById('mobile-number').value.trim();
+  const date=document.getElementById('booking-date').value;
+  const address=document.getElementById('patient-address').value.trim();
+  const symptoms=document.getElementById('symptoms-summary').value;
+  if(!name||!mobile||!date||!address) return alert("Please fill all fields");
+  const bookingId='APT-'+Date.now().toString(36).toUpperCase();
+  appendMessage('ai',`✅ Urgent Appointment Booked!\nBooking ID: ${bookingId}\nName: ${name}\nDate: ${date}\nSymptoms: ${symptoms}`);
+  closeAppointmentModal();
+  document.getElementById('appointment-form').reset();
+}
+
+// Delete history
+document.getElementById('delete-history-btn').addEventListener('click',()=>document.getElementById('delete-modal').classList.remove('hidden'));
+function closeDeleteModal(){document.getElementById('delete-modal').classList.add('hidden');}
+function confirmDelete(){localStorage.removeItem(STORAGE_KEY); chats=[]; historyListEl.innerHTML='<div class="text-gray-400 p-2">No chat history</div>'; closeDeleteModal(); newChat();}
+
+// Sidebar resizer
+resizer.addEventListener('mousedown',initResize);
+function initResize(){window.addEventListener('mousemove',resizeSidebar); window.addEventListener('mouseup',stopResize);}
+function resizeSidebar(e){let w=e.clientX; if(w<200) w=200; if(w>600) w=600; sidebar.style.width=w+'px';}
+function stopResize(){window.removeEventListener('mousemove',resizeSidebar); window.removeEventListener('mouseup',stopResize);}
+
+document.getElementById('new-chat-btn').addEventListener('click',()=>newChat());
+
+window.onload=function(){if(chats.length===0) newChat(); else{currentChat=chats[0]; renderChat(currentChat); updateHistory();}};
+</script>
+</body>
+</html>
